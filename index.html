@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>情绪记账本</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(#f6f3ee, #f3efe8);
+    color: #333;
+}
+
+.container {
+    max-width: 480px;
+    margin: auto;
+    padding: 16px;
+}
+
+/* 顶部 */
+.header {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.date {
+    font-size: 13px;
+    color: #999;
+}
+
+.title {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.subtitle {
+    font-size: 13px;
+    color: #888;
+}
+
+/* 卡片 */
+.card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.05);
+}
+
+/* 收入卡片 */
+.income {
+    text-align: center;
+}
+
+.money {
+    font-size: 36px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.progress-bar {
+    height: 8px;
+    background: #eee;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress {
+    height: 100%;
+    background: #ff9f7f;
+    width: 0%;
+}
+
+.flex {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #666;
+}
+
+/* 输入 */
+input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #eee;
+    margin-top: 6px;
+    margin-bottom: 10px;
+}
+
+/* 分类按钮 */
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.tag {
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #f3f3f3;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.tag.active {
+    background: #ffe5d8;
+    color: #ff7a45;
+}
+
+/* 金额快捷 */
+.quick-money {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 0;
+    font-size: 14px;
+}
+
+.quick-money span {
+    cursor: pointer;
+}
+
+/* 按钮 */
+button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: #f5b29a;
+    color: #fff;
+    font-size: 16px;
+}
+
+/* 记录 */
+.record {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.small {
+    font-size: 12px;
+    color: #aaa;
+}
+
+.delete {
+    font-size: 12px;
+    color: #999;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- 顶部 -->
+<div class="header">
+    <div class="date" id="date"></div>
+    <div class="title">情绪记账本</div>
+    <div class="subtitle">记录每一份小确幸，赚取今日情绪工资</div>
+</div>
+
+<!-- 收入 -->
+<div class="card income">
+    <div>今日情绪工资</div>
+    <div class="money">¥<span id="total">0</span></div>
+
+    <div class="progress-bar">
+        <div class="progress" id="progress"></div>
+    </div>
+
+    <div class="flex">
+        <div>目标 ¥3000</div>
+        <div>还差 ¥<span id="remain">3000</span></div>
+    </div>
+</div>
+
+<!-- 输入 -->
+<div class="card">
+    <div>记录新事项</div>
+
+    <input id="task" placeholder="完成了什么？">
+
+    <div class="tags">
+        <div class="tag active">成长</div>
+        <div class="tag">健康</div>
+        <div class="tag">放松</div>
+        <div class="tag">社交</div>
+        <div class="tag">娱乐</div>
+    </div>
+
+    <input id="money" type="number" placeholder="情绪价值金额">
+
+    <div class="quick-money">
+        <span onclick="setMoney(50)">¥50</span>
+        <span onclick="setMoney(100)">¥100</span>
+        <span onclick="setMoney(200)">¥200</span>
+        <span onclick="setMoney(500)">¥500</span>
+        <span onclick="setMoney(1000)">¥1000</span>
+    </div>
+
+    <button onclick="addRecord()">添加记录</button>
+</div>
+
+<!-- 记录 -->
+<div class="card">
+    <div>今日记录</div>
+    <div id="list"></div>
+</div>
+
+</div>
+
+<script>
+let records = JSON.parse(localStorage.getItem("records") || "[]");
+
+function save() {
+    localStorage.setItem("records", JSON.stringify(records));
+}
+
+// 日期
+document.getElementById("date").innerText =
+    new Date().toLocaleDateString();
+
+// 分类选择
+let currentTag = "成长";
+document.querySelectorAll(".tag").forEach(tag => {
+    tag.onclick = () => {
+        document.querySelectorAll(".tag").forEach(t => t.classList.remove("active"));
+        tag.classList.add("active");
+        currentTag = tag.innerText;
+    };
+});
+
+function setMoney(val) {
+    document.getElementById("money").value = val;
+}
+
+// 渲染
+function render() {
+    let list = document.getElementById("list");
+    list.innerHTML = "";
+
+    let total = 0;
+
+    records.forEach((item, i) => {
+        total += Number(item.money);
+
+        let div = document.createElement("div");
+        div.className = "record";
+        div.innerHTML = `
+            <div>
+                ${item.task}（+${item.money}）
+                <div class="small">${item.category} · ${item.time}</div>
+            </div>
+            <div class="delete" onclick="del(${i})">删除</div>
+        `;
+        list.appendChild(div);
+    });
+
+    document.getElementById("total").innerText = total;
+
+    let remain = Math.max(3000 - total, 0);
+    document.getElementById("remain").innerText = remain;
+
+    let percent = Math.min(total / 3000 * 100, 100);
+    document.getElementById("progress").style.width = percent + "%";
+}
+
+function addRecord() {
+    let task = document.getElementById("task").value;
+    let money = document.getElementById("money").value;
+
+    if (!task || !money) {
+        alert("请填写完整");
+        return;
+    }
+
+    records.unshift({
+        task,
+        money,
+        category: currentTag,
+        time: new Date().toLocaleTimeString()
+    });
+
+    save();
+    render();
+
+    document.getElementById("task").value = "";
+    document.getElementById("money").value = "";
+}
+
+function del(i) {
+    records.splice(i, 1);
+    save();
+    render();
+}
+
+render();
+</script>
+
+</body>
+</html>
